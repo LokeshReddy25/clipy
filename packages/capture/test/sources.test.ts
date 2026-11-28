@@ -102,6 +102,22 @@ describe("Windows parsers", () => {
     expect(parseDshowAudioDevices(DSHOW_NEW)).toEqual(["Microphone Array (Realtek(R) Audio)", "Headset (Jabra Evolve2 65)"]);
   });
 
+  it("lists devices that offer audio together with video, in either order, with CRLF output", () => {
+    const text = [
+      '[dshow @ 0000020b8f6f5a40] "Integrated Camera" (video)',
+      '[dshow @ 0000020b8f6f5a40]   Alternative name "@device_pnp_\\\\?\\usb#vid_04f2"',
+      '[dshow @ 0000020b8f6f5a40] "Microphone (Realtek(R) Audio)" (audio)',
+      '[dshow @ 0000020b8f6f5a40] "Cam Link 4K" (audio, video)',
+      '[dshow @ 0000020b8f6f5a40]   Alternative name "@device_pnp_cam_link"',
+      '[dshow @ 0000020b8f6f5a40] "Capture Card" (video, audio)',
+      '[dshow @ 0000020b8f6f5a40] "Mystery Device" (unknown)',
+      '[dshow @ 0000020b8f6f5a40] "Virtual Source" (none)',
+      "dummy: Immediate exit requested",
+      "",
+    ].join("\r\n");
+    expect(parseDshowAudioDevices(text)).toEqual(["Microphone (Realtek(R) Audio)", "Cam Link 4K", "Capture Card"]);
+  });
+
   it("reads dshow audio devices in the older sectioned format", () => {
     expect(parseDshowAudioDevices(DSHOW_LEGACY)).toEqual(["Microphone (USB Audio)"]);
   });

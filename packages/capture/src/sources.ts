@@ -170,17 +170,25 @@ export async function listAvfoundation(run: Runner = realRunner, env: NodeJS.Pro
 // Windows
 // ---------------------------------------------------------------------------
 
-/** `ffmpeg -f dshow -list_devices true -i dummy` (stderr), old and new formats. */
+/**
+ * `ffmpeg -f dshow -list_devices true -i dummy` (stderr), old and new formats.
+ *
+ * In the current format each device line ends with its media types in
+ * brackets, e.g. `"Cam Link 4K" (audio, video)`. A device that offers both is
+ * a microphone too, so every device whose types include `audio` is listed.
+ * Types we do not recognise (`unknown`, `none`) never count as audio.
+ */
 export function parseDshowAudioDevices(text: string): string[] {
   const out: string[] = [];
   let legacyAudio = false;
-  for (const line of text.split("\n")) {
+  for (const line of text.split(/\r?\n/)) {
     if (/DirectShow audio devices/i.test(line)) legacyAudio = true;
     else if (/DirectShow video devices/i.test(line)) legacyAudio = false;
     if (/Alternative name/i.test(line)) continue;
-    const tagged = /\]\s+"(.+)"\s+\((audio|video|none)\)\s*$/.exec(line);
+    const tagged = /\]\s+"(.+)"\s+\(([a-z]+(?:\s*,\s*[a-z]+)*)\)\s*$/i.exec(line);
     if (tagged) {
-      if (tagged[2] === "audio") out.push(tagged[1]);
+      const types = tagged[2].split(",").map((t) => t.trim().toLowerCase());
+      if (types.includes("audio")) out.push(tagged[1]);
       continue;
     }
     const legacy = /\]\s+"(.+)"\s*$/.exec(line);
